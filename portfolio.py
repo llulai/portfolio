@@ -18,8 +18,8 @@ type Shares = float
 type Proportion = float
 type CurrentAllocation = defaultdict[Symbol, Shares]
 type TargetAllocation = dict[Symbol, Proportion]
-type Transaction = Literal["buy", "sell"]
-type ExpectedTransactions = set[tuple[Symbol, Transaction, Shares]]
+type TransactionType = Literal["buy", "sell"]
+type ExpectedTransactions = set[tuple[Symbol, TransactionType, Shares]]
 type Market = dict[Symbol, Stock]
 
 
@@ -50,16 +50,16 @@ class Portfolio:
 
     def stock_bought(self, symbol: Symbol, bought_shares: float) -> None:
         if symbol not in self.market:
-            raise IndexError(f"{symbol} is not in the market")
+            raise KeyError(f"{symbol} is not in the market")
 
         self.current_allocation[symbol] += bought_shares
 
     def stock_sold(self, symbol: Symbol, sold_shares: float) -> None:
         if symbol not in self.market:
-            raise IndexError(f"{symbol} is not in the market")
+            raise KeyError(f"{symbol} is not in the market")
 
         if symbol not in self.current_allocation:
-            raise IndexError(f"{symbol} is not in the portfolio")
+            raise KeyError(f"{symbol} is not in the portfolio")
 
         if self.current_allocation[symbol] - sold_shares < 0:
             raise ValueError(f"Not enough shares of {symbol} in the portfolio")
@@ -75,7 +75,7 @@ class Portfolio:
         # all stocks must be in the market
         not_in_market = set(allocation.keys()).difference(self.market.keys())
         if not_in_market:
-            raise IndexError(
+            raise KeyError(
                 f"{", ".join(not_in_market)} stock{"s are" if len(not_in_market) > 1 else " is"} not in the market"
             )
 
@@ -89,6 +89,9 @@ class Portfolio:
         self.target_allocation = allocation
 
     def rebalance(self) -> ExpectedTransactions:
+        if not self.target_allocation:
+            raise RuntimeError("target_allocation hasn't been set yet")
+
         total_value = self.total_value
         transactions: ExpectedTransactions = set()
 

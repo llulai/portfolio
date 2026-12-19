@@ -66,10 +66,10 @@ def test_price_change(market, portfolio, target_allocation, new_prices, expected
     [
         ({}, ValueError, "Target allocation must have at least one item"),
         ({"APPL": 0.1}, ValueError, r"Target allocation must add to 100%, it is \d+%"),
-        ({"TSLA": 1}, IndexError, r"\w+ stock is not in the market"),
+        ({"TSLA": 1}, KeyError, r"\w+ stock is not in the market"),
         (
             {"TSLA": 0.5, "CPQ": 0.5},
-            IndexError,
+            KeyError,
             r"\w+(?:,\s*\w+) stocks are not in the market",
         ),
     ],
@@ -82,9 +82,9 @@ def test_invalid_target(portfolio, allocation, error, message):
 @pytest.mark.parametrize(
     "symbol, transaction, error, message",
     [
-        ("TSLA", "buy", IndexError, r"\w+ is not in the market"),
-        ("TSLA", "sell", IndexError, r"\w+ is not in the market"),
-        ("GOOG", "sell", IndexError, r"\w+ is not in the portfolio"),
+        ("TSLA", "buy", KeyError, r"\w+ is not in the market"),
+        ("TSLA", "sell", KeyError, r"\w+ is not in the market"),
+        ("GOOG", "sell", KeyError, r"\w+ is not in the portfolio"),
         ("APPL", "sell", ValueError, r"Not enough shares of \w+ in the portfolio"),
     ],
 )
@@ -94,3 +94,8 @@ def test_invalid_transactions(portfolio, symbol, transaction, error, message):
             portfolio.stock_sold(symbol, 100)
         if transaction == "buy":
             portfolio.stock_bought(symbol, 100)
+
+
+def test_call_rebalance_without_target_allocation(portfolio):
+    with pytest.raises(RuntimeError, match="target_allocation hasn't been set yet"):
+        portfolio.rebalance()
